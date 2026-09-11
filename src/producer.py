@@ -60,7 +60,9 @@ def fetch_and_send_weather():
 
         print(f"[{time.strftime('%H:%M:%S')}] calling Geosphere API...")
         print(f" Querying: {start.strftime('%H:%M')} -> {end.strftime('%H:%M')} UTC")
-        response = requests.get(API_URL, params=params)
+        response = requests.get(API_URL, 
+                                params=params,
+                                timeout=30)
 
         if response.status_code == 200:
             weather_data = response.json()
