@@ -1,23 +1,29 @@
 import os
+import time
 import json
 from kafka import KafkaConsumer
 from pymongo import MongoClient
 from dotenv import load_dotenv
+from datetime import datetime, timezone
 
 # 1. Kafka Configuration
 load_dotenv()
 KAFKA_BROKER = os.getenv("KAFKA_BROKER", "localhost:9092")
 TOPIC_NAME = os.getenv("KAFKA_TOPIC", "geosphere-weather")
-MONGO_URI = os.getenv("MONGO_DB", "mongodb://localhost:27017/")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
 DB_NAME = os.getenv("MONGO_DB", "city_database")
 COLLECTION_NAME = os.getenv("MONGO_COLLECTION_RAW", "weather_data")
 HEALTH_COLLECTION = os.getenv("MONGO_COLLECTION_HEALTH", "system_health")
 
 # 2. Install connections
 mongo_client = MongoClient(MONGO_URI)
-db = mongo_client[DB_NAME]
+db = mongo_client[DB_NAME]                                          
 collection = db[COLLECTION_NAME]
 health_col= db[HEALTH_COLLECTION]
+
+# Time delay to get kafka-broker ready
+print("Waiting for Kafka to be ready")
+time.sleep(15) #15 seconds for kafka to get installed
 
 # 3. Kafka Consumer
 # Is reading bytes from the topic and translates it automaticly into python dict.

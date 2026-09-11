@@ -40,6 +40,7 @@ PARAMETER_UNITS = {
     "rr": "mm",
     "sh": "cm"
 }
+INTERVAL = int(os.getenv("ALERT_INTERVAL", "10")) # in Minutes
 
 # 2. Establish connection to Mongo DB
 client = MongoClient(MONGO_URI)

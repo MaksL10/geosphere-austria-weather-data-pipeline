@@ -12,7 +12,7 @@ from pymongo import MongoClient
 # 1. Kafka-Konfigurations
 load_dotenv()
 KAFKA_BROKER = os.getenv("KAFKA_BROKER", "localhost:9092")
-MONGO_URI = os.getenv("MONGO_DB", "mongodb://localhost:27017/")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
 DB_NAME = os.getenv("MONGO_DB", "city_database")
 TOPIC_NAME = os.getenv("KAFKA_TOPIC", "geosphere-weather")
 HEALTH_COLLECTION = os.getenv("MONGO_COLLECTION_HEALTH", "system_health")
@@ -42,7 +42,7 @@ producer = KafkaProducer(
 
 # Install connection to SYSTEM_HEALTH
 mongo_client = MongoClient(MONGO_URI)
-db = mongo_client(DB_NAME)
+db = mongo_client[DB_NAME]
 health_col = db[HEALTH_COLLECTION]
 
 def fetch_and_send_weather():

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
 
   mongodb:
@@ -22,12 +20,66 @@ services:
       KAFKA_PROCESS_ROLES: 'broker, controller'
       KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9093'
       KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092, CONTROLLER://0.0.0.0:9093'
-      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://localhost:9092'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'PLAINTEXT:PLAINTEXT, CONTROLLER:PLAINTEXT'
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+  producer:
+    build: .
+    container_name: city_producer
+    command: python src/producer.py
+    env_file: .env
+    environment:
+      KAFKA_BROKER: kafka:9092
+      MONGO_URI: mongodb://mongodb:27017/
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+    - kafka
+    - mongodb
+    restart: on-failure
+
+  consumer:
+    build: .
+    container_name: city_consumer
+    command: python src/consumer.py
+    env_file: .env
+    environment:
+      KAFKA_BROKER: kafka:9092
+      MONGO_URI: mongodb://mongodb:27017/
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      - kafka
+      - mongodb
+    restart: on-failure
+
+  transformer:
+    build: .
+    container_name: city_transformer
+    command: python src/transformer.py
+    env_file: .env
+    environment:
+      KAFKA_BROKER: kafka:9092
+      MONGO_URI: mongodb://mongodb:27017/
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      - kafka
+      - mongodb
+    restart: on-failure
+
+  alert:
+    build: .
+    container_name: city_alert
+    command: python src/alert.py
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      - mongodb
+    restart: on-failure
 
 volumes:
   mongo_data:      
