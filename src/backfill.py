@@ -48,12 +48,15 @@ def get_all_data():
             params = {
                 "parameters": PARAMETERS,
                 "station_ids": STATION_IDS,
-                "start": start_point,
-                "end": end_point
+                "start": start,
+                "end": end
             }
 
             print(f'Calling GeoSphere Austra for backfill')
-            response = requests.get(API_URL, params=params)
+            response = requests.get(
+                API_URL, 
+                params=params,
+                timeout=30)
 
             if response.status_code == 200:
                 weather_data = response.json()
@@ -64,10 +67,10 @@ def get_all_data():
                 print(f"Error during API retrieval: Status Code: {response.status_code}")
 
         else:
-            current = start_point
+            current = start
             call_count = 0
-            while current < end_point:
-                chunk_end = min(current + timedelta(days=30), end_point)
+            while current < end:
+                chunk_end = min(current + timedelta(days=30), end)
                 print(f'Calling GeoSphere Austra for backfill for the {call_count} time(s)')
                 params = {
                     "parameters": PARAMETERS,
