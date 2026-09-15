@@ -31,8 +31,8 @@ Git
 
 ## Installation & Setup
 ### 1. Clone the repository
-git clone https://github.com/your-username/Data_Engineering_Project.git
-cd Data_Engineering_Project
+git clone https://github.com/your-username/geosphere-austria-weather-data-pipeline.git
+cd geosphere-austria-weather-data-pipeline
 ### 2. Install Python dependencies
 pip install -r requirements.txt
 ### 3. Configure environment variables
@@ -48,9 +48,22 @@ MONGO_COLLECTION_PROCESSED=weather_processed
 MONGO_COLLECTION_ALERT=alert_collection
 KAFKA_BROKER=localhost:9092
 KAFKA_TOPIC=weather_raw
+
 ### 4. Start Docker services
-docker compose up -d
-This starts MongoDB and Apache Kafka.
+The complete pipeline can be started using Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+This starts all required services:
+
+- MongoDB for raw and processed weather data
+- Apache Kafka for streaming weather data
+- Producer for retrieving data from the GeoSphere Austria API
+- Consumer for storing incoming Kafka messages in MongoDB
+- Transformer for processing raw weather data
+- Alert service for monitoring configured weather thresholds
 
 ## Configuration
 All pipeline settings are managed in config/config.yaml:
@@ -75,7 +88,9 @@ alerts:
     sh_max: 100    # Snow depth above 100 cm
 
 ## Running the Pipeline
-Each component runs independently. Start them in separate terminals:
+The recommended way to run the complete pipeline is with Docker Compose as described above.
+
+For development, debugging, or testing individual components, the services can also be started manually in separate terminals:
 
 ### Live data collection
 
@@ -92,12 +107,13 @@ python src/transformer.py
 # Terminal 4 — monitor for weather threshold violations
 python src/alert.py
 
-## Historical backfill (run once)
-Loads the last 6 months of historical data directly into MongoDB:
+# Historical backfill (run once)
+# Loads the last 180 days of historical data directly into MongoDB. 
+# If the requested amount of data exceeds the GeoSphere API limit of 
+# 1,000,000 values per request, the backfill automatically splits the requested period into 30-day chunks,
+# without the gaps.
 
 python src/backfill.py
-**Note:** The backfill is an academic requirement for the IU Data Engineering project.
-The backfill automatically splits the request into 30-day chunks to stay within the GeoSphere API limit of 1,000,000 values per request.
 ```
 
 ## Alert System
@@ -109,7 +125,7 @@ No repeated alerts while a threshold remains exceeded
 All alerts are stored in the alert_collection MongoDB collection with active: true/false.
 
 ## Project Structure
-Data_Engineering_Project/
+geosphere-austria-weather-data-pipeline/
 ├── config/
 │   └── config.yaml          # Pipeline configuration & alert thresholds
 ├── src/
