@@ -75,6 +75,9 @@ def fetch_and_send_weather():
         else:
             print(f"Error during API retrieval: Status Code: {response.status_code}")
 
+    except requests.exceptions.Timeout:
+            print("GeoSphere API request timed out!")
+
     except Exception as e:
         print(f"An error has occurred: {e}")
 
@@ -95,4 +98,4 @@ if __name__ == "__main__":
         fetch_and_send_weather()
         # we wait 10 Minutes for the next request
         print("Waiting 10 Minutes till the next request... \n")
-        time.sleep(600)
+        time.sleep(INTERVAL * 60) # wait 10 Minutes till the next request

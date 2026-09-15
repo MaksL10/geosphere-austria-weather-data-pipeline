@@ -48,8 +48,8 @@ def get_all_data():
             params = {
                 "parameters": PARAMETERS,
                 "station_ids": STATION_IDS,
-                "start": start,
-                "end": end
+                "start": start.strftime("%Y-%m-%d"),
+                "end": end.strftime("%Y-%m-%d")
             }
 
             print(f'Calling GeoSphere Austra for backfill')
@@ -67,31 +67,36 @@ def get_all_data():
                 print(f"Error during API retrieval: Status Code: {response.status_code}")
 
         else:
-            current = start
+            chunks = create_chunks(start, end)
             call_count = 0
-            while current < end:
-                chunk_end = min(current + timedelta(days=30), end)
+
+            for call_count, (current, chunk_end) in enumerate(chunks):
                 print(f'Calling GeoSphere Austra for backfill for the {call_count} time(s)')
+                
                 params = {
                     "parameters": PARAMETERS,
                     "station_ids": STATION_IDS,
-                    "start": current.strftime("%Y-%m-%dT%H:%M"),
-                    "end": chunk_end.strftime("%Y-%m-%dT%H:%M")
+                    "start": current.strftime("%Y-%m-%d"),
+                    "end": chunk_end.strftime("%Y-%m-%d")
                 }
 
-                response = requests.get(API_URL, params=params)
+                response = requests.get(
+                    API_URL, 
+                    params=params,
+                    timeout=30
+                )
 
                 if response.status_code == 200:
                     weather_data = response.json()
 
                     raw_col.insert_one(weather_data)
-                    current = chunk_end + timedelta(days=1)
-
-                    call_count += 1
 
                 else:
                     print(f'[Error] {response.status_code}')
                     break
+
+    except requests.exceptions.Timeout:
+            print("GeoSphere API request timed out")
 
     except Exception as e:
         print(f"An error has occurred: {e}")
@@ -112,6 +117,17 @@ def get_limits(start, end, count_stations, count_parameters, req_interval) -> Li
         return "bad"
     else:
         return "good"
+
+def create_chunks(start, end):
+    chunks = []
+    current = start
+
+    while current < end:
+        chunk_end = min(current + timedelta(days=30), end)
+        chunks.append((current, chunk_end))
+        current = chunk_end
+
+    return chunks
 
 if __name__ == "__main__":
     print("Getting backfill data from GeoSphere Austria")
