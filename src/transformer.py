@@ -49,7 +49,14 @@ def transform_document(raw_doc):
 
             for param_key, param_value in parameters.items():
                 data = param_value.get("data", [None])
+                flags = param_value.get("flags", [])
+
                 value = data[i] if i < len(data) else None
+                flag = flags[i] if i < len[flags] else None
+
+                if flag not in VALID_FLAGS:
+                    value = None
+                    
                 record[param_key] = value
 
             records.append(record)

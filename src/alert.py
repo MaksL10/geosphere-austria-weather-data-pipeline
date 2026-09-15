@@ -94,9 +94,9 @@ def is_threshold_exceeded(value, limits) -> bool:
     return False
 
 def send_alarm(station, parameter, value, limit):
-    max = limit.get("max", float("inf"))
-    min = limit.get("min", float("-inf"))
-    limit_type = "max" if value > max else "min"
+    max_value = limit.get("max", float("inf"))
+    min_value = limit.get("min", float("-inf"))
+    limit_type = "max" if value > max_value else "min"
 
     station_name = STATION_NAMES.get(station, station)
     param_name = PARAMETER_NAMES.get(parameter, parameter)
@@ -111,14 +111,14 @@ def send_alarm(station, parameter, value, limit):
                 "timestamp": datetime.now(timezone.utc)
             })
 
-    if value > max:
+    if value > max_value:
         
         print(f'[WARNUNG]: {station_name}. {param_name} beträgt {value}{unit} '
-              f'(Grenzwert: {max}{unit})')
+              f'(Grenzwert: {max_value}{unit})')
 
     else:
         print(f'[WARNUNG]: {station_name}. {param_name} beträgt {value}{unit} '
-                      f'(Grenzwert: {min}{unit})')
+                      f'(Grenzwert: {min_value}{unit})')
 
 def send_resolved(station, parameter, active_alert):
     station_name = STATION_NAMES.get(station, station)
@@ -132,7 +132,7 @@ def send_resolved(station, parameter, active_alert):
         }}
     )
 
-    print(f'[ENTWEARNUNG]: {station_name}: {param_name} wieder im Normalbereich')
+    print(f'[ENTWARNUNG]: {station_name}: {param_name} wieder im Normalbereich')
 
 def write_heartbeat(component: str):
     health_col.update_one(
