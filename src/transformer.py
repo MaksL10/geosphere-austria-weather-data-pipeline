@@ -48,15 +48,19 @@ def transform_document(raw_doc):
             }
 
             for param_key, param_value in parameters.items():
+                if param_key.endswith("_flag"):
+                    continue
                 data = param_value.get("data", [None])
-                flags = param_value.get("flags", [])
-
                 value = data[i] if i < len(data) else None
-                flag = flags[i] if i < len[flags] else None
+
+                # get the associated flag (for example - tl_flag for tl)
+                flag_key = f"{param_key.lower()}_flag"
+                flag_data = parameters.get(flag_key, {}).get("data", [])
+                flag = flag_data[i] if i < len(flag_data) else None
 
                 if flag not in VALID_FLAGS:
                     value = None
-                    
+
                 record[param_key] = value
 
             records.append(record)
