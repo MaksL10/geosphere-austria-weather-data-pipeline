@@ -83,8 +83,6 @@ def check_alerts():
             elif not is_alert and active_alert:
                 send_resolved(station_id, parameter, active_alert)
 
-            write_heartbeat("alert")
-
 def is_threshold_exceeded(value, limits) -> bool:
     """Checks if the value is over or under max/min alert limit"""
     if value > limits.get("max", float("inf")):
@@ -150,6 +148,7 @@ if __name__ == "__main__":
     try:
         while True:
             check_alerts()
+            write_heartbeat("alert")
             time.sleep(INTERVAL * 60)
     except KeyboardInterrupt:
         print(f'\nAlert system stopped')

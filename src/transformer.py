@@ -28,6 +28,12 @@ raw_col = db[RAW_COLLECTION]
 clean_col = db[CLEAN_COLLECTION]
 health_col = db[HEALTH_COLLECTION]
 
+def ensure_indexes():
+    clean_col.create_index(
+        [("station_id", 1), ("timestamp", 1)],
+        unique=True
+    )
+
 def transform_document(raw_doc):
     """Transform one raw GeoSpheredocument into flat record - one per station per timestamp."""
     timestamps = raw_doc.get("timestamps", [])
@@ -62,6 +68,7 @@ def transform_document(raw_doc):
                     value = None
 
                 record[param_key] = value
+                record[flag_key] = flag
 
             records.append(record)
 
@@ -87,7 +94,6 @@ def transform_unprocessed():
             if not exists:
                 clean_col.insert_one(record)
                 print(f"[Saved] Station {record['station_id']} | {record['timestamp']}")
-                write_heartbeat("transformer")
             else:
                 print(f"[Skipped]  Station {record['station_id']} | {record['timestamp']} already exists")
 
@@ -113,8 +119,11 @@ def write_heartbeat(component: str):
 if __name__ == "__main__":
     print("Transformer started. Exit with CTRL+C.\n")
     try:
+        ensure_indexes()
+        
         while True:
             transform_unprocessed()
+            write_heartbeat("transformer")
             print(f"Waiting {INTERVAL} minutes... \n")
             time.sleep(INTERVAL * 60)
     except KeyboardInterrupt:

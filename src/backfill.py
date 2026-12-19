@@ -33,11 +33,10 @@ client = MongoClient(MONGO_URI)
 db = client[DB_NAME]
 raw_col = db[RAW_COLLECTION]
 
-def get_all_data():
+def get_all_data(start=None, end=None):
     try:
-        dates = get_period()
-        start = dates[0]
-        end = dates[1]
+        if start is None or end is None:
+            start, end = get_period()
 
         api_limit_check = get_limits(start, end, 
                                      len(config["stations"]),
@@ -52,7 +51,7 @@ def get_all_data():
                 "end": end.strftime("%Y-%m-%d")
             }
 
-            print(f'Calling GeoSphere Austra for backfill')
+            print(f'Calling GeoSphere Austria for backfill')
             response = requests.get(
                 API_URL, 
                 params=params,
