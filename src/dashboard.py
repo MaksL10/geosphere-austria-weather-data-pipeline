@@ -12,7 +12,7 @@ ALERT_COLLECTION = os.getenv("MONGO_COLLECTION_ALERT", "alert_collection")
 
 # 2. install connection to DB
 
-client = MongoClient(MONGO_URI)
+client = MongoClient(MONGO_URI, tz_aware=True)
 db = client[DB_NAME]
 alert_col = db[ALERT_COLLECTION]
 health_col = db[HEALTH_COLLECTION]
@@ -39,7 +39,7 @@ def show_dashboards():
             else:
                 status = "Down ❌"
 
-            print(f"{component}: {status}")
+        print(f"{component}: {status}")
 
     print("\n" + "=" * 40)
     print("     ACTIVE ALERTS")
