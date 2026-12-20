@@ -31,6 +31,9 @@ graph LR
     D -.-> K
     F -.-> K
     H -.-> K
+
+    K --> L[dashboard.py]
+    J --> L
 ```
 
 The pipeline consists of two data ingestion paths:
@@ -39,6 +42,8 @@ The pipeline consists of two data ingestion paths:
 - Historical data ingestion directly into MongoDB using the backfill module.
 
 Both paths share the same transformation and data quality validation process.
+
+An on-demand terminal dashboard provides an overview of component health based on heartbeat timestamps and displays active weather alerts.
 
 ## Monitored Stations
 
@@ -212,6 +217,14 @@ Alert messages are also available in the application logs:
 docker compose logs -f alert
 ```
 
+Active weather alerts can also be displayed using the terminal dashboard:
+
+```bash
+docker compose exec transformer python src/dashboard.py
+```
+
+The dashboard displays the station ID, weather parameter and measured value for each active alert. If no active alerts are stored, the dashboard displays a corresponding message.
+
 ### Practical Application
 
 Municipalities can use the stored alerts to identify potentially critical weather conditions, such as extreme temperatures, heavy precipitation or strong winds.
@@ -315,11 +328,38 @@ docker compose logs transformer
 docker compose logs alert
 ```
 
+### Terminal Dashboard
+
+The terminal dashboard provides an on-demand overview of component activity and active weather alerts.
+
+To start the dashboard, execute:
+
+```bash
+docker compose exec transformer python src/dashboard.py
+```
+
+Component status is determined by the time elapsed since the last recorded heartbeat:
+
+| Status | Time since last heartbeat |
+|--------|---------------------------|
+| Running | Less than 15 minutes |
+| Idle | 15 to less than 60 minutes |
+| Down | 60 minutes or more |
+| Never started | No heartbeat recorded |
+
+Heartbeat timestamps are handled consistently in UTC.
+
+The dashboard simplifies operational monitoring without requiring direct MongoDB queries.
+
 ### Monitoring Limitations
 
 Heartbeat timestamps provide information about component activity but do not guarantee end-to-end data availability or completeness.
 
-The current implementation does not include automated heartbeat failure detection, external monitoring dashboards or high-availability infrastructure.
+The dashboard evaluates heartbeat timestamps when executed. It does not continuously monitor component activity or automatically send notifications when a component becomes unavailable.
+
+The displayed component status is based on heartbeat age rather than direct process inspection.
+
+External monitoring platforms, web-based dashboards and high-availability infrastructure are not currently implemented.
 
 
 ## Use Cases & Example Queries
@@ -473,7 +513,7 @@ This metric describes the completeness of temperature values within existing rec
 
 The current implementation provides access to weather data and analytical results through MongoDB queries and application logs.
 
-The processed data can serve as a foundation for future dashboards, reporting tools or web applications that would make these results accessible to non-technical users.
+The current implementation provides access to weather data and analytical results through MongoDB queries. Component health information and active weather alerts are available through the terminal dashboard, while application logs support operational monitoring and troubleshooting.
 
 
 
@@ -483,12 +523,14 @@ The processed data can serve as a foundation for future dashboards, reporting to
 geosphere-austria-weather-data-pipeline/
 ├── config/
 │   └── config.yaml          # Pipeline configuration
+├── notebooks/               # Jupyter notebooks
 ├── src/
 │   ├── producer.py          # GeoSphere API → Kafka
 │   ├── consumer.py          # Kafka → MongoDB raw
 │   ├── transformer.py       # Data transformation and validation
 │   ├── backfill.py          # Historical data ingestion
-│   └── alert.py             # Weather threshold monitoring
+│   ├── alert.py             # Weather threshold monitoring
+│   └── dashboard.py         # Terminal-based health and alert dashboard
 ├── tests/
 │   ├── conftest.py          # Pytest fixtures
 │   ├── test_transformer.py  # Transformation and validation tests
@@ -543,6 +585,9 @@ The following functionality was additionally verified during manual integration 
 - Heartbeat updates during processing and idle cycles.
 - Alert activation and resolution using temporarily adjusted temperature thresholds.
 - Execution of analytical MongoDB queries.
+- Terminal dashboard execution and component health display
+- Timezone-aware processing of heartbeat timestamps
+- Dashboard output when no active weather alerts are present
 
 The original temperature thresholds were restored after alert testing.
 
@@ -551,6 +596,23 @@ The original temperature thresholds were restored after alert testing.
 The current automated test suite focuses on selected data transformation and backfill functions.
 
 End-to-end integration tests are performed manually. Automated integration tests, load tests and continuous integration are not currently implemented.
+
+### Clean Installation Test
+
+A clean installation was tested using a newly cloned GitHub repository and a separate Docker volume.
+
+The following steps were successfully validated:
+
+- Repository cloning and environment configuration using `.env.example`
+- Docker image building and container startup
+- Automatic creation of the unique MongoDB index
+- End-to-end processing of live weather data
+- Historical data backfill using a custom date range
+- Component heartbeat updates
+- Execution of all four analytical use case queries
+- Container shutdown without data loss
+
+The terminal dashboard was subsequently corrected and tested separately in the original project environment.
 
 
 ## Data Source
@@ -568,7 +630,7 @@ The following limitations and potential improvements have been identified.
 
 ### User Accessibility
 
-- Develop a dashboard or web application to make weather data and analytical results accessible to non-technical users.
+- Develop a web-based dashboard to complement the existing terminal dashboard and provide non-technical users with access to weather data, historical trends and active alerts.
 - Provide visual comparisons of weather conditions and historical temperature trends.
 - Extend the alert system with external notifications.
 
@@ -581,7 +643,7 @@ The following limitations and potential improvements have been identified.
 
 ### Operational Monitoring
 
-- Implement automated detection of outdated heartbeats.
+- Extend the existing on-demand heartbeat evaluation with continuous monitoring and automated failure notifications.
 - Introduce monitoring dashboards and operational metrics.
 - Improve retry mechanisms for temporary service failures.
 
